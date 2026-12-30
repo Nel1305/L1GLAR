@@ -2,9 +2,9 @@
 > Marketplace d'étudiants (campus, Sénégal) : les étudiants vendent et achètent des produits et services entre camarades. Paiement à la remise ou par Wave, livraison sur le campus ou à l'adresse choisie. Prix en FCFA.
 
 ## Pages
-- [Catalogue](https://n-market-sigma.vercel.app/): tous les produits disponibles
-- [Plan du site](https://n-market-sigma.vercel.app/sitemap.xml): une page par produit (/p/identifiant-nom-du-produit) avec nom, prix, vendeur et description
+- [Catalogue](https://n-market.cbuabey.workers.dev/): tous les produits disponibles
+- [Plan du site](https://n-market.cbuabey.workers.dev/sitemap.xml): une page par produit (/p/identifiant-nom-du-produit) avec nom, prix, vendeur et description
 - Boutiques: une page par vendeur (/boutique/nom-de-la-boutique) listant ses produits
-- [Mentions légales](https://n-market-sigma.vercel.app/mentions-legales)
-- [Conditions générales](https://n-market-sigma.vercel.app/conditions): rôle d'intermédiaire, commandes, paiement, retours, règles vendeurs
-- [Confidentialité](https://n-market-sigma.vercel.app/confidentialite): données personnelles et droits
+- [Mentions légales](https://n-market.cbuabey.workers.dev/mentions-legales)
+- [Conditions générales](https://n-market.cbuabey.workers.dev/conditions): rôle d'intermédiaire, commandes, paiement, retours, règles vendeurs
+- [Confidentialité](https://n-market.cbuabey.workers.dev/confidentialite): données personnelles et droits
