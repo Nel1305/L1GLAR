@@ -3,7 +3,7 @@
    Tant qu'un champ contient "À compléter", il est surligné sur la page. */
 window.LEGAL_CONFIG = {
   siteName:   'N Market',
-  siteUrl:    'https://n-market.cbuabey.workers.dev',
+  siteUrl:    'https://market.cbuabey.workers.dev',
   editeur:    'À compléter (nom et prénom de l’éditeur, ou nom de l’association/entreprise)',
   statut:     'À compléter (personne physique / association / société — NINEA ou RCCM si applicable)',
   adresse:    'À compléter (adresse postale, Dakar, Sénégal)',

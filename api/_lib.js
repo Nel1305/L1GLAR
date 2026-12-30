@@ -18,7 +18,7 @@ const productPath = p => '/p/' + p.id + (slugify(p.name) ? '-' + slugify(p.name)
 
 function origin(req) {
   const host = (req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
-  return 'https://' + (/^[a-z0-9.-]+(:\d+)?$/i.test(host) ? host : 'n-market.cbuabey.workers.dev');
+  return 'https://' + (/^[a-z0-9.-]+(:\d+)?$/i.test(host) ? host : 'market.cbuabey.workers.dev');
 }
 
 async function rest(query) {
