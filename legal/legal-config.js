@@ -3,7 +3,7 @@
    Tant qu'un champ contient "À compléter", il est surligné sur la page. */
 window.LEGAL_CONFIG = {
   siteName: 'N Market',
-  siteUrl: 'https://market.cbuabey.workers.dev',
+  siteUrl: 'https://nmarketsn.pages.dev',
   editeur: 'BUABEY Arold Yves',
   statut: 'personne physique — Etudiant',
   adresse: 'Dakar, Sénégal',

@@ -19,4 +19,4 @@ Allow: /
 User-agent: Google-Extended
 Allow: /
 
-Sitemap: https://market.cbuabey.workers.dev/sitemap.xml
+Sitemap: https://nmarketsn.pages.dev/sitemap.xml
