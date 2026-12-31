@@ -5,8 +5,10 @@
 const { createClient } = NMarket;
 const db = createClient({
   // Le Super Admin a sa PROPRE session : s'y connecter ou en sortir ne touche plus la session vendeur/client
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true,
-          storageKey: /superadmin/i.test(location.pathname) ? 'nm-admin-auth' : 'nm-user-auth' }
+  auth: {
+    persistSession: true, autoRefreshToken: true, detectSessionInUrl: true,
+    storageKey: /superadmin/i.test(location.pathname) ? 'nm-admin-auth' : 'nm-user-auth'
+  }
 });
 
 /* Badge « compte vérifié » (rosace bleue + coche blanche, façon réseaux sociaux) */
@@ -62,9 +64,9 @@ function jsArg(v) { return esc(JSON.stringify(v === undefined ? null : v)); }
    Le profil vendeur ci-dessous n'est QU'UN CACHE D'AFFICHAGE : le modifier dans la
    console du navigateur ne donne aucun droit supplémentaire. */
 let _profile = null;
-function getSession()   { return _profile; }
-function setSession(u)  { _profile = u; }
-async function clearSession() { _profile = null; try { await db.auth.signOut({ scope: 'local' }); } catch (e) {} }   // local : ne déconnecte pas les autres appareils / sessions
+function getSession() { return _profile; }
+function setSession(u) { _profile = u; }
+async function clearSession() { _profile = null; try { await db.auth.signOut({ scope: 'local' }); } catch (e) { } }   // local : ne déconnecte pas les autres appareils / sessions
 
 const USER_COLS = 'id, first_name, last_name, name, email, phone, bio, shop_open, is_blocked, blocked_reason, billing_period, filiere, created_at, verified, verification_status, verif_deadline, verif_submitted_at';
 
@@ -87,13 +89,12 @@ async function initSession() {
 function authErrMsg(error) {
   const m = (error && error.message) || '';
   if (/invalid login credentials/i.test(m)) return 'Email ou mot de passe incorrect.';
-  if (/email not confirmed/i.test(m))       return 'Confirme d\'abord ton email (lien reçu par mail).';
+  if (/email not confirmed/i.test(m)) return 'Confirme d\'abord ton email (lien reçu par mail).';
   if (/already registered|already been registered|déjà utilisé/i.test(m)) return 'Cet email est déjà utilisé.';
   if (/Database error saving new user/i.test(m)) return 'Création impossible : email déjà utilisé, ou erreur du serveur. Si cet email est nouveau, préviens l\'administrateur (erreur base de données).';
-  if (/email.*(rate|limit)|over_email_send_rate_limit/i.test(m)) return 'Trop d\'emails envoyés pour le moment. Réessaie dans une heure.';
   if (/signups? (not allowed|disabled)/i.test(m)) return 'Les inscriptions sont désactivées pour le moment.';
-  if (/rate limit|too many/i.test(m))       return 'Trop de tentatives. Réessaie dans quelques minutes.';
-  if (/banned|suspend/i.test(m))            return 'Ton compte est actuellement suspendu. Contacte l\'administrateur.';
+  if (/rate limit|too many/i.test(m)) return 'Trop de tentatives. Réessaie dans quelques minutes.';
+  if (/banned|suspend/i.test(m)) return 'Ton compte est actuellement suspendu. Contacte l\'administrateur.';
   if (/password/i.test(m) && /(short|least|weak)/i.test(m)) return 'Mot de passe trop faible (8 caractères minimum).';
   return m || 'Erreur inconnue.';
 }
@@ -102,8 +103,10 @@ function authErrMsg(error) {
 async function dbCreateUser(first, last, email, phone, pass, filiere) {
   const { data, error } = await db.auth.signUp({
     email: email.trim(), password: pass,
-    options: { data: { first_name: first, last_name: last || '', phone: phone || '', filiere: filiere || '' },
-               emailRedirectTo: location.origin + '/pages/admin.html' }
+    options: {
+      data: { first_name: first, last_name: last || '', phone: phone || '', filiere: filiere || '' },
+      emailRedirectTo: location.origin + '/pages/admin.html'
+    }
   });
   if (error) return { error: authErrMsg(error) };
   const u = await initSession();
@@ -143,13 +146,13 @@ async function dbSetNewPassword(pass) {
 }
 async function dbUpdateUser(id, f) {
   const p = {};
-  if (f.firstName !== undefined) p.first_name  = f.firstName;
-  if (f.lastName  !== undefined) p.last_name   = f.lastName;
-  if (f.name      !== undefined) p.name        = f.name;
-  if (f.phone     !== undefined) p.phone       = f.phone;
-  if (f.bio       !== undefined) p.bio         = f.bio;
-  if (f.shopOpen  !== undefined) p.shop_open   = f.shopOpen;
-  if (f.filiere   !== undefined) p.filiere     = f.filiere;
+  if (f.firstName !== undefined) p.first_name = f.firstName;
+  if (f.lastName !== undefined) p.last_name = f.lastName;
+  if (f.name !== undefined) p.name = f.name;
+  if (f.phone !== undefined) p.phone = f.phone;
+  if (f.bio !== undefined) p.bio = f.bio;
+  if (f.shopOpen !== undefined) p.shop_open = f.shopOpen;
+  if (f.filiere !== undefined) p.filiere = f.filiere;
   if (Object.keys(p).length) {
     const { error } = await db.from('users').update(p).eq('id', id);
     if (error) return { error: error.message };
@@ -184,14 +187,16 @@ async function dbGetPublicSellers() {
   return (data || []).map(nu);
 }
 function nu(r) {
-  return { shopStyle:r.shop_style||null, id:r.id, firstName:r.first_name||(r.name||'?'), lastName:r.last_name, name:r.name, email:r.email, phone:r.phone, bio:r.bio, shopOpen:r.shop_open, isBlocked:r.is_blocked||false, blockedReason:r.blocked_reason||'', billingPeriod:r.billing_period||'monthly', filiere:r.filiere||'', createdAt:r.created_at,
-           verified:!!r.verified, verificationStatus:r.verification_status||'none', verifDeadline:r.verif_deadline||null, verifSubmittedAt:r.verif_submitted_at||null };
+  return {
+    shopStyle: r.shop_style || null, id: r.id, firstName: r.first_name || (r.name || '?'), lastName: r.last_name, name: r.name, email: r.email, phone: r.phone, bio: r.bio, shopOpen: r.shop_open, isBlocked: r.is_blocked || false, blockedReason: r.blocked_reason || '', billingPeriod: r.billing_period || 'monthly', filiere: r.filiere || '', createdAt: r.created_at,
+    verified: !!r.verified, verificationStatus: r.verification_status || 'none', verifDeadline: r.verif_deadline || null, verifSubmittedAt: r.verif_submitted_at || null
+  };
 }
 
 /* ── PRODUCTS ── */
 async function dbGetProducts(f = {}) {
   let q = db.from('products').select('*').order('created_at', { ascending: false });
-  if (f.sellerId)  q = q.eq('seller_id', f.sellerId);
+  if (f.sellerId) q = q.eq('seller_id', f.sellerId);
   if (f.available) q = q.eq('available', true);
   const { data, error } = await q;
   if (error) { console.error(error); window.NM_DB_FAIL = true; return []; }
@@ -199,23 +204,23 @@ async function dbGetProducts(f = {}) {
   return (data || []).map(np);
 }
 async function dbInsertProduct(sellerId, sellerName, f) {
-  const { data, error } = await db.from('products').insert({ seller_id:sellerId, name:f.name, description:f.desc||'', category:f.cat, price:f.price, emoji:f.emoji||'bag', photo_url:f.photo||null, available:true, track_stock:f.trackStock||false, stock:f.trackStock?(f.stock||0):0, show_stock:f.showStock!==false, options:f.options||[] }).select().single();
+  const { data, error } = await db.from('products').insert({ seller_id: sellerId, name: f.name, description: f.desc || '', category: f.cat, price: f.price, emoji: f.emoji || 'bag', photo_url: f.photo || null, available: true, track_stock: f.trackStock || false, stock: f.trackStock ? (f.stock || 0) : 0, show_stock: f.showStock !== false, options: f.options || [] }).select().single();
   if (error) return { error: error.message };
   return { product: np(data) };
 }
 async function dbUpdateProduct(id, f) {
   const p = {};
-  if (f.name      !== undefined) p.name        = f.name;
-  if (f.desc      !== undefined) p.description = f.desc;
-  if (f.cat       !== undefined) p.category    = f.cat;
-  if (f.price     !== undefined) p.price       = f.price;
-  if (f.emoji     !== undefined) p.emoji       = f.emoji;
-  if (f.photo     !== undefined) p.photo_url   = f.photo;
-  if (f.available !== undefined) p.available   = f.available;
-  if (f.trackStock!== undefined) p.track_stock = f.trackStock;
-  if (f.stock     !== undefined) p.stock       = f.stock;
-  if (f.showStock !== undefined) p.show_stock  = f.showStock;
-  if (f.options   !== undefined) p.options     = f.options;
+  if (f.name !== undefined) p.name = f.name;
+  if (f.desc !== undefined) p.description = f.desc;
+  if (f.cat !== undefined) p.category = f.cat;
+  if (f.price !== undefined) p.price = f.price;
+  if (f.emoji !== undefined) p.emoji = f.emoji;
+  if (f.photo !== undefined) p.photo_url = f.photo;
+  if (f.available !== undefined) p.available = f.available;
+  if (f.trackStock !== undefined) p.track_stock = f.trackStock;
+  if (f.stock !== undefined) p.stock = f.stock;
+  if (f.showStock !== undefined) p.show_stock = f.showStock;
+  if (f.options !== undefined) p.options = f.options;
   const { data, error } = await db.from('products').update(p).eq('id', id).select().single();
   if (error) return { error: error.message };
   return { product: np(data) };
@@ -225,14 +230,16 @@ async function dbDeleteProduct(id) {
   return error ? { error: error.message } : { ok: true };
 }
 function np(r) {
-  return { id:r.id, sellerId:r.seller_id, sellerName:r.seller_name, name:r.name, desc:r.description, cat:r.category, price:r.price, emoji:r.emoji, photo:r.photo_url, rating:parseFloat(r.rating)||0, votes:r.votes||0, available:r.available, createdAt:r.created_at,
-    trackStock:r.track_stock||false, stock:r.stock||0, showStock:r.show_stock!==false, options:Array.isArray(r.options)?r.options:[] };
+  return {
+    id: r.id, sellerId: r.seller_id, sellerName: r.seller_name, name: r.name, desc: r.description, cat: r.category, price: r.price, emoji: r.emoji, photo: r.photo_url, rating: parseFloat(r.rating) || 0, votes: r.votes || 0, available: r.available, createdAt: r.created_at,
+    trackStock: r.track_stock || false, stock: r.stock || 0, showStock: r.show_stock !== false, options: Array.isArray(r.options) ? r.options : []
+  };
 }
-function isOutOfStock(p)  { return !!(p.trackStock && p.stock <= 0); }
+function isOutOfStock(p) { return !!(p.trackStock && p.stock <= 0); }
 function stockBadgeHtml(p) {
   if (!p.trackStock) return '';
   if (p.stock <= 0) return `<div class="stock-badge out">Rupture de stock</div>`;
-  if (p.showStock)  return `<div class="stock-badge ok">En stock · ${Number(p.stock)||0} restant${p.stock>1?'s':''}</div>`;
+  if (p.showStock) return `<div class="stock-badge ok">En stock · ${Number(p.stock) || 0} restant${p.stock > 1 ? 's' : ''}</div>`;
   return `<div class="stock-badge ok">En stock</div>`;
 }
 
@@ -243,16 +250,16 @@ async function dbGetCategories() {
   return (data || []).map(ncat);
 }
 async function dbInsertCategory(f) {
-  const { data, error } = await db.from('categories').insert({ slug:f.slug, label:f.label, emoji:f.emoji||'bag', color:f.color||'#404040', sort_order:f.sortOrder||0 }).select().single();
+  const { data, error } = await db.from('categories').insert({ slug: f.slug, label: f.label, emoji: f.emoji || 'bag', color: f.color || '#404040', sort_order: f.sortOrder || 0 }).select().single();
   if (error) return { error: error.message };
   return { category: ncat(data) };
 }
 async function dbUpdateCategory(id, f) {
   const p = {};
-  if (f.slug      !== undefined) p.slug       = f.slug;
-  if (f.label     !== undefined) p.label      = f.label;
-  if (f.emoji     !== undefined) p.emoji      = f.emoji;
-  if (f.color     !== undefined) p.color      = f.color;
+  if (f.slug !== undefined) p.slug = f.slug;
+  if (f.label !== undefined) p.label = f.label;
+  if (f.emoji !== undefined) p.emoji = f.emoji;
+  if (f.color !== undefined) p.color = f.color;
   if (f.sortOrder !== undefined) p.sort_order = f.sortOrder;
   const { data, error } = await db.from('categories').update(p).eq('id', id).select().single();
   if (error) return { error: error.message };
@@ -263,7 +270,7 @@ async function dbDeleteCategory(id) {
   return error ? { error: error.message } : { ok: true };
 }
 function ncat(r) {
-  return { id:r.id, slug:r.slug, label:r.label, emoji:r.emoji||'bag', color:r.color||'#404040', sortOrder:r.sort_order||0 };
+  return { id: r.id, slug: r.slug, label: r.label, emoji: r.emoji || 'bag', color: r.color || '#404040', sortOrder: r.sort_order || 0 };
 }
 
 /* Cache local des catégories — chargée au démarrage de chaque page via loadCategories() */
@@ -273,9 +280,9 @@ async function loadCategories() {
   if (!_categoriesCache.length) {
     // Fallback si la table est vide / pas encore créée
     _categoriesCache = [
-      { id:0, slug:'food',  label:'Nourriture', emoji:'food', color:'#3de8a0', sortOrder:1 },
-      { id:0, slug:'drink', label:'Boissons',   emoji:'drink', color:'#8a8a85', sortOrder:2 },
-      { id:0, slug:'other', label:'Autres',     emoji:'sparkle', color:'#9b6dff', sortOrder:3 },
+      { id: 0, slug: 'food', label: 'Nourriture', emoji: 'food', color: '#3de8a0', sortOrder: 1 },
+      { id: 0, slug: 'drink', label: 'Boissons', emoji: 'drink', color: '#8a8a85', sortOrder: 2 },
+      { id: 0, slug: 'other', label: 'Autres', emoji: 'sparkle', color: '#9b6dff', sortOrder: 3 },
     ];
   }
   return _categoriesCache;
@@ -290,14 +297,14 @@ async function dbGetFilieres() {
   return (data || []).map(nf);
 }
 async function dbInsertFiliere(f) {
-  const { data, error } = await db.from('filieres').insert({ slug:f.slug, label:f.label, sort_order:f.sortOrder||0 }).select().single();
+  const { data, error } = await db.from('filieres').insert({ slug: f.slug, label: f.label, sort_order: f.sortOrder || 0 }).select().single();
   if (error) return { error: error.message };
   return { filiere: nf(data) };
 }
 async function dbUpdateFiliere(id, f) {
   const p = {};
-  if (f.slug      !== undefined) p.slug       = f.slug;
-  if (f.label     !== undefined) p.label      = f.label;
+  if (f.slug !== undefined) p.slug = f.slug;
+  if (f.label !== undefined) p.label = f.label;
   if (f.sortOrder !== undefined) p.sort_order = f.sortOrder;
   const { data, error } = await db.from('filieres').update(p).eq('id', id).select().single();
   if (error) return { error: error.message };
@@ -307,7 +314,7 @@ async function dbDeleteFiliere(id) {
   const { error } = await db.from('filieres').delete().eq('id', id);
   return error ? { error: error.message } : { ok: true };
 }
-function nf(r) { return { id:r.id, slug:r.slug, label:r.label, sortOrder:r.sort_order||0 }; }
+function nf(r) { return { id: r.id, slug: r.slug, label: r.label, sortOrder: r.sort_order || 0 }; }
 
 
 /* ── NIVEAUX & FILIÈRES ESTM (menus déroulants) ──
@@ -356,14 +363,14 @@ let _filieresCache = [];
 async function loadFilieres() {
   _filieresCache = await dbGetFilieres();
   if (!_filieresCache.length) {
-    _filieresCache = ESTM_PROGRAMS.map((p, i) => ({ id:0, slug:p.slug, label:p.label+ESTM_CYCLE_SUFFIX[p.cycle], sortOrder:i+1 }));
+    _filieresCache = ESTM_PROGRAMS.map((p, i) => ({ id: 0, slug: p.slug, label: p.label + ESTM_CYCLE_SUFFIX[p.cycle], sortOrder: i + 1 }));
   }
   return _filieresCache;
 }
 function getFilieres() { return _filieresCache; }
 function getFiliereLabel(slug) {
-  const f = _filieresCache.find(x=>x.slug===slug); if (f) return f.label;
-  const e = ESTM_PROGRAMS.find(x=>x.slug===slug); return e ? e.label + ESTM_CYCLE_SUFFIX[e.cycle] : (slug||'');
+  const f = _filieresCache.find(x => x.slug === slug); if (f) return f.label;
+  const e = ESTM_PROGRAMS.find(x => x.slug === slug); return e ? e.label + ESTM_CYCLE_SUFFIX[e.cycle] : (slug || '');
 }
 
 /* ── RÉGLAGES PLATEFORME ── */
@@ -371,7 +378,7 @@ let _settingsCache = {};
 async function loadSettings() {
   const { data, error } = await db.from('settings').select('*');
   _settingsCache = {};
-  if (!error) (data||[]).forEach(r => _settingsCache[r.key] = r.value);
+  if (!error) (data || []).forEach(r => _settingsCache[r.key] = r.value);
   return _settingsCache;
 }
 function getSetting(key, fallback) { return _settingsCache[key] !== undefined ? _settingsCache[key] : fallback; }
@@ -385,8 +392,8 @@ function getCommissionRate() { return parseFloat(getSetting('commission_rate', C
 /* ── ORDERS ── */
 async function dbGetOrders(f = {}) {
   let q = db.from('orders').select('*').order('created_at', { ascending: false });
-  if (f.sellerId)                  q = q.eq('seller_id', f.sellerId);
-  if (f.status && f.status!=='all') q = q.eq('status', f.status);
+  if (f.sellerId) q = q.eq('seller_id', f.sellerId);
+  if (f.status && f.status !== 'all') q = q.eq('status', f.status);
   const { data, error } = await q;
   if (error) { console.error(error); return []; }
   return (data || []).map(no);
@@ -403,10 +410,12 @@ async function dbPlaceOrder(f) {
     p_lat: f.lat ?? null, p_lng: f.lng ?? null, p_place_name: f.placeName || null, p_wa_opt_in: !!f.waOptIn
   });
   if (error) return { error: error.message };
-  return { orderGroup: data.order_group, grandTotal: Number(data.grand_total), orders: (data.orders || []).map(o => ({
-    id:o.id, createdAt:o.created_at, productId:o.product_id, productName:o.product_name, sellerId:o.seller_id,
-    sellerName:o.seller_name, qty:o.qty, total:Number(o.total), itemNote:o.item_note || '', receiptCode:o.receipt_code || '', itemOptions:Array.isArray(o.item_options)?o.item_options:[], unitPrice:Number(o.unit_price)||0
-  })) };
+  return {
+    orderGroup: data.order_group, grandTotal: Number(data.grand_total), orders: (data.orders || []).map(o => ({
+      id: o.id, createdAt: o.created_at, productId: o.product_id, productName: o.product_name, sellerId: o.seller_id,
+      sellerName: o.seller_name, qty: o.qty, total: Number(o.total), itemNote: o.item_note || '', receiptCode: o.receipt_code || '', itemOptions: Array.isArray(o.item_options) ? o.item_options : [], unitPrice: Number(o.unit_price) || 0
+    }))
+  };
 }
 async function dbGetOrderById(id) {
   const { data, error } = await db.from('orders').select('*').eq('id', id).maybeSingle();
@@ -419,10 +428,12 @@ async function dbUpdateOrderStatus(id, status) {       // id : un numéro, ou la
   return error ? { error: error.message } : { ok: true };
 }
 function no(r) {
-  return { id:r.id, sellerId:r.seller_id, sellerName:r.seller_name||'', productId:r.product_id, productName:r.product_name, buyerName:r.buyer_name, buyerEmail:r.buyer_email, buyerPhone:r.buyer_phone, qty:r.qty, total:r.total, notes:r.notes, itemNote:r.item_note||'', status:r.status, createdAt:r.created_at,
-    deliveryDate:r.delivery_date, deliveryTime:r.delivery_time, deliveryType:r.delivery_type||'campus', deliveryAddress:r.delivery_address,
-    deliveryLat:r.delivery_lat||null, deliveryLng:r.delivery_lng||null, deliveryPlaceName:r.delivery_place_name||'',
-    buyerClasse:r.buyer_classe||'', buyerFiliere:r.buyer_filiere||'', orderGroup:r.order_group||null, receiptCode:r.receipt_code||'', itemOptions:Array.isArray(r.item_options)?r.item_options:[] };
+  return {
+    id: r.id, sellerId: r.seller_id, sellerName: r.seller_name || '', productId: r.product_id, productName: r.product_name, buyerName: r.buyer_name, buyerEmail: r.buyer_email, buyerPhone: r.buyer_phone, qty: r.qty, total: r.total, notes: r.notes, itemNote: r.item_note || '', status: r.status, createdAt: r.created_at,
+    deliveryDate: r.delivery_date, deliveryTime: r.delivery_time, deliveryType: r.delivery_type || 'campus', deliveryAddress: r.delivery_address,
+    deliveryLat: r.delivery_lat || null, deliveryLng: r.delivery_lng || null, deliveryPlaceName: r.delivery_place_name || '',
+    buyerClasse: r.buyer_classe || '', buyerFiliere: r.buyer_filiere || '', orderGroup: r.order_group || null, receiptCode: r.receipt_code || '', itemOptions: Array.isArray(r.item_options) ? r.item_options : []
+  };
 }
 
 
@@ -432,7 +443,7 @@ function optsText(opts, withPrice) {
   const by = {}, order = [];
   (opts || []).forEach(o => { if (!by[o.g]) { by[o.g] = []; order.push(o.g); } by[o.g].push(o); });
   return order.map(g => by[g].map(o => (o.p > 0 && withPrice ? `${o.l} (+${Number(o.p).toLocaleString('fr-FR')})` : o.l)).join(', ')
-                        .replace(/^/, `${g} : `)).join(' · ');
+    .replace(/^/, `${g} : `)).join(' · ');
 }
 function optsKey(opts) { return (opts || []).map(o => o.g + '=' + o.l).sort().join('|'); }
 function optsExtra(p, opts) {                      // supplément de prix d'après les options du produit (affichage ; le serveur recalcule)
@@ -452,12 +463,14 @@ function groupInvoices(orders) {
     inv.lines.sort((a, b) => a.id - b.id);
     const f = inv.lines[0];
     const live = inv.lines.filter(l => l.status !== 'cancel');
-    return { ...f, key: inv.key, lines: inv.lines, ids: inv.lines.map(l => l.id),
+    return {
+      ...f, key: inv.key, lines: inv.lines, ids: inv.lines.map(l => l.id),
       qty: inv.lines.reduce((s, l) => s + Number(l.qty), 0),
       total: inv.lines.reduce((s, l) => s + Number(l.total), 0),
       status: live.length === 0 ? 'cancel' : live.every(l => l.status === 'done') ? 'done' : 'new',
       productName: inv.lines.map(l => l.productName).join(', '),
-      articles: invoiceArticles(inv.lines) };
+      articles: invoiceArticles(inv.lines)
+    };
   });
 }
 /* « 2× Robe wax (Taille : M · Broderie), 1× Sac » */
@@ -471,10 +484,10 @@ const WA_TAGS = [
   ['{articles}', 'Liste des articles'], ['{code}', 'N° de facture'], ['{boutique}', 'Ma boutique'], ['{date_livraison}', 'Date / heure'], ['{lieu}', 'Lieu de livraison']
 ];
 const WA_DEFAULTS = [
-  { key: 'received',  label: 'Commande reçue',        text: 'Bonjour {prenom}, j\'ai bien reçu ta commande {code} : {articles} — total {total}. Je te confirme la livraison prévue le {date_livraison}. — {boutique}' },
-  { key: 'preparing', label: 'Préparation en cours',  text: 'Bonjour {prenom} ! Ta commande {code} ({articles}) est en cours de préparation. Je te préviens dès qu\'elle part. — {boutique}' },
-  { key: 'delivery',  label: 'Bientôt livré',         text: 'Bonjour {prenom}, ta commande {code} est en route et sera bientôt livrée ({lieu}). Prépare {total} si paiement à la remise. — {boutique}' },
-  { key: 'custom',    label: 'Mon message',           text: 'Bonjour {prenom}, ' }
+  { key: 'received', label: 'Commande reçue', text: 'Bonjour {prenom}, j\'ai bien reçu ta commande {code} : {articles} — total {total}. Je te confirme la livraison prévue le {date_livraison}. — {boutique}' },
+  { key: 'preparing', label: 'Préparation en cours', text: 'Bonjour {prenom} ! Ta commande {code} ({articles}) est en cours de préparation. Je te préviens dès qu\'elle part. — {boutique}' },
+  { key: 'delivery', label: 'Bientôt livré', text: 'Bonjour {prenom}, ta commande {code} est en route et sera bientôt livrée ({lieu}). Prépare {total} si paiement à la remise. — {boutique}' },
+  { key: 'custom', label: 'Mon message', text: 'Bonjour {prenom}, ' }
 ];
 const _waLocalKey = id => 'nm_wa_tpl_' + id;
 async function dbGetWaTemplates(sellerId) {
@@ -482,14 +495,14 @@ async function dbGetWaTemplates(sellerId) {
   try {
     const { data, error } = await db.from('users').select('wa_templates').eq('id', sellerId).maybeSingle();
     if (!error && data && Array.isArray(data.wa_templates) && data.wa_templates.length) list = data.wa_templates;
-  } catch (e) {}
-  if (!list) { try { const raw = localStorage.getItem(_waLocalKey(sellerId)); if (raw) list = JSON.parse(raw); } catch (e) {} }
+  } catch (e) { }
+  if (!list) { try { const raw = localStorage.getItem(_waLocalKey(sellerId)); if (raw) list = JSON.parse(raw); } catch (e) { } }
   if (!Array.isArray(list)) list = [];
   // on garde l'ordre des modèles par défaut, complété par ce que le vendeur a modifié
   return WA_DEFAULTS.map(d => { const m = list.find(x => x && x.key === d.key); return m ? { key: d.key, label: String(m.label || d.label), text: String(m.text || d.text) } : { ...d }; });
 }
 async function dbSaveWaTemplates(sellerId, list) {
-  try { localStorage.setItem(_waLocalKey(sellerId), JSON.stringify(list)); } catch (e) {}
+  try { localStorage.setItem(_waLocalKey(sellerId), JSON.stringify(list)); } catch (e) { }
   const { error } = await db.rpc('fn_set_wa_templates', { p_templates: list });
   return error ? { local: true, error: error.message } : { ok: true };
 }
@@ -505,8 +518,10 @@ function waFill(text, o, shopName) {
   const first = String(o.buyerName || '').trim().split(/\s+/)[0] || '';
   const lieu = o.deliveryType === 'external' ? (o.deliveryPlaceName || o.deliveryAddress || 'hors campus') : 'sur le campus';
   const when = [o.deliveryDate ? new Date(o.deliveryDate + 'T00:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : '', o.deliveryTime || ''].filter(Boolean).join(' à ') || 'bientôt';
-  const map = { prenom: first, produit: o.productName || '', articles: o.articles || ((o.qty || 1) + '× ' + (o.productName || '')), quantite: o.qty, total: Number(o.total || 0).toLocaleString('fr-FR') + ' FCFA',
-                code: o.receiptCode || ('#' + o.id), boutique: shopName || o.sellerName || '', date_livraison: when, lieu };
+  const map = {
+    prenom: first, produit: o.productName || '', articles: o.articles || ((o.qty || 1) + '× ' + (o.productName || '')), quantite: o.qty, total: Number(o.total || 0).toLocaleString('fr-FR') + ' FCFA',
+    code: o.receiptCode || ('#' + o.id), boutique: shopName || o.sellerName || '', date_livraison: when, lieu
+  };
   return String(text).replace(/\{(\w+)\}/g, (m, k) => (k in map ? String(map[k]) : m));
 }
 function waLink(phone, message) { const n = waPhone(phone); return n ? 'https://wa.me/' + n + '?text=' + encodeURIComponent(message) : ''; }
@@ -536,17 +551,17 @@ async function dbGetPromoPlans(activeOnly) {
   return (data || []).map(npp);
 }
 async function dbInsertPromoPlan(f) {
-  const { data, error } = await db.from('promo_plans').insert({ label:f.label, duration_days:f.durationDays, price:f.price, sort_order:f.sortOrder||0, active:f.active!==false }).select().single();
+  const { data, error } = await db.from('promo_plans').insert({ label: f.label, duration_days: f.durationDays, price: f.price, sort_order: f.sortOrder || 0, active: f.active !== false }).select().single();
   if (error) return { error: error.message };
   return { plan: npp(data) };
 }
 async function dbUpdatePromoPlan(id, f) {
   const p = {};
-  if (f.label        !== undefined) p.label = f.label;
-  if (f.durationDays  !== undefined) p.duration_days = f.durationDays;
-  if (f.price         !== undefined) p.price = f.price;
-  if (f.sortOrder     !== undefined) p.sort_order = f.sortOrder;
-  if (f.active        !== undefined) p.active = f.active;
+  if (f.label !== undefined) p.label = f.label;
+  if (f.durationDays !== undefined) p.duration_days = f.durationDays;
+  if (f.price !== undefined) p.price = f.price;
+  if (f.sortOrder !== undefined) p.sort_order = f.sortOrder;
+  if (f.active !== undefined) p.active = f.active;
   const { data, error } = await db.from('promo_plans').update(p).eq('id', id).select().single();
   if (error) return { error: error.message };
   return { plan: npp(data) };
@@ -555,12 +570,12 @@ async function dbDeletePromoPlan(id) {
   const { error } = await db.from('promo_plans').delete().eq('id', id);
   return error ? { error: error.message } : { ok: true };
 }
-function npp(r) { return { id:r.id, label:r.label, durationDays:r.duration_days, price:r.price, sortOrder:r.sort_order||0, active:r.active!==false }; }
+function npp(r) { return { id: r.id, label: r.label, durationDays: r.duration_days, price: r.price, sortOrder: r.sort_order || 0, active: r.active !== false }; }
 
 async function dbGetPromotions(f = {}) {
   let q = db.from('promotions').select('*').order('created_at', { ascending: false });
   if (f.sellerId) q = q.eq('seller_id', f.sellerId);
-  if (f.status)   q = q.eq('status', f.status);
+  if (f.status) q = q.eq('status', f.status);
   const { data, error } = await q;
   if (error) { console.error(error); return []; }
   return (data || []).map(npromo);
@@ -572,18 +587,20 @@ async function dbInsertPromotion(f) {
 }
 async function dbUpdatePromotion(id, f) {
   const p = {};
-  if (f.status     !== undefined) p.status     = f.status;
-  if (f.startsAt   !== undefined) p.starts_at  = f.startsAt;
-  if (f.endsAt     !== undefined) p.ends_at    = f.endsAt;
-  if (f.adminNote  !== undefined) p.admin_note = f.adminNote;
+  if (f.status !== undefined) p.status = f.status;
+  if (f.startsAt !== undefined) p.starts_at = f.startsAt;
+  if (f.endsAt !== undefined) p.ends_at = f.endsAt;
+  if (f.adminNote !== undefined) p.admin_note = f.adminNote;
   const { data, error } = await db.from('promotions').update(p).eq('id', id).select().single();
   if (error) return { error: error.message };
   return { promotion: npromo(data) };
 }
 function npromo(r) {
-  return { id:r.id, productId:r.product_id, sellerId:r.seller_id, sellerName:r.seller_name, productName:r.product_name,
-    planId:r.plan_id, planLabel:r.plan_label, durationDays:r.duration_days, price:r.price, status:r.status||'pending',
-    startsAt:r.starts_at, endsAt:r.ends_at, adminNote:r.admin_note||'', createdAt:r.created_at };
+  return {
+    id: r.id, productId: r.product_id, sellerId: r.seller_id, sellerName: r.seller_name, productName: r.product_name,
+    planId: r.plan_id, planLabel: r.plan_label, durationDays: r.duration_days, price: r.price, status: r.status || 'pending',
+    startsAt: r.starts_at, endsAt: r.ends_at, adminNote: r.admin_note || '', createdAt: r.created_at
+  };
 }
 /* Retourne l'ensemble des productId actuellement "sponsorisés" (promotion active et non expirée) */
 async function dbGetActivePromotedProductIds() {
@@ -596,14 +613,15 @@ async function dbGetActivePromotedProductIds() {
 async function dbGetSellerReports(f = {}) {
   let q = db.from('seller_reports').select('*').order('created_at', { ascending: false });
   if (f.sellerId) q = q.eq('seller_id', f.sellerId);
-  if (f.status)   q = q.eq('status', f.status);
+  if (f.status) q = q.eq('status', f.status);
   const { data, error } = await q;
   if (error) { console.error(error); return []; }
   return (data || []).map(nsr);
 }
 async function dbInsertSellerReport(f) {
   const { error } = await db.rpc('fn_report_seller', {
-    p_seller_id: f.sellerId, p_name: f.reporterName || null, p_phone: f.reporterPhone || null, p_reason: f.reason });
+    p_seller_id: f.sellerId, p_name: f.reporterName || null, p_phone: f.reporterPhone || null, p_reason: f.reason
+  });
   return error ? { error: error.message } : { ok: true };
 }
 async function dbUpdateSellerReport(id, status) {
@@ -612,7 +630,7 @@ async function dbUpdateSellerReport(id, status) {
   return { report: nsr(data) };
 }
 function nsr(r) {
-  return { id:r.id, sellerId:r.seller_id, sellerName:r.seller_name, reporterName:r.reporter_name||'', reporterPhone:r.reporter_phone||'', reason:r.reason, status:r.status||'pending', createdAt:r.created_at };
+  return { id: r.id, sellerId: r.seller_id, sellerName: r.seller_name, reporterName: r.reporter_name || '', reporterPhone: r.reporter_phone || '', reason: r.reason, status: r.status || 'pending', createdAt: r.created_at };
 }
 function getReportThreshold() { return parseInt(getSetting('report_threshold', 3)) || 3; }
 
@@ -626,21 +644,21 @@ async function dbGetAdBanners(activeOnly) {
 }
 async function dbInsertAdBanner(f) {
   const { data, error } = await db.from('ad_banners').insert({
-    title:f.title, subtitle:f.subtitle||null, image_url:f.imageUrl||null, link_url:f.linkUrl||null,
-    bg_color:f.bgColor||'#404040', active:f.active!==false, sort_order:f.sortOrder||0
+    title: f.title, subtitle: f.subtitle || null, image_url: f.imageUrl || null, link_url: f.linkUrl || null,
+    bg_color: f.bgColor || '#404040', active: f.active !== false, sort_order: f.sortOrder || 0
   }).select().single();
   if (error) return { error: error.message };
   return { banner: nab(data) };
 }
 async function dbUpdateAdBanner(id, f) {
   const p = {};
-  if (f.title    !== undefined) p.title     = f.title;
-  if (f.subtitle !== undefined) p.subtitle  = f.subtitle;
+  if (f.title !== undefined) p.title = f.title;
+  if (f.subtitle !== undefined) p.subtitle = f.subtitle;
   if (f.imageUrl !== undefined) p.image_url = f.imageUrl;
-  if (f.linkUrl  !== undefined) p.link_url  = f.linkUrl;
-  if (f.bgColor  !== undefined) p.bg_color  = f.bgColor;
-  if (f.active   !== undefined) p.active    = f.active;
-  if (f.sortOrder!== undefined) p.sort_order= f.sortOrder;
+  if (f.linkUrl !== undefined) p.link_url = f.linkUrl;
+  if (f.bgColor !== undefined) p.bg_color = f.bgColor;
+  if (f.active !== undefined) p.active = f.active;
+  if (f.sortOrder !== undefined) p.sort_order = f.sortOrder;
   const { data, error } = await db.from('ad_banners').update(p).eq('id', id).select().single();
   if (error) return { error: error.message };
   return { banner: nab(data) };
@@ -650,7 +668,7 @@ async function dbDeleteAdBanner(id) {
   return error ? { error: error.message } : { ok: true };
 }
 function nab(r) {
-  return { id:r.id, title:r.title, subtitle:r.subtitle||'', imageUrl:r.image_url||'', linkUrl:r.link_url||'', bgColor:r.bg_color||'#404040', active:r.active!==false, sortOrder:r.sort_order||0 };
+  return { id: r.id, title: r.title, subtitle: r.subtitle || '', imageUrl: r.image_url || '', linkUrl: r.link_url || '', bgColor: r.bg_color || '#404040', active: r.active !== false, sortOrder: r.sort_order || 0 };
 }
 
 /* ── RETOURS / LITIGES ── */
@@ -669,7 +687,7 @@ async function dbInsertReturn(f) {
 }
 async function dbUpdateReturn(id, f) {
   const p = {};
-  if (f.status         !== undefined) p.status          = f.status;
+  if (f.status !== undefined) p.status = f.status;
   if (f.sellerResponse !== undefined) p.seller_response = f.sellerResponse;
   if (f.status !== undefined) p.responded_at = new Date().toISOString();
   const { data, error } = await db.from('returns').update(p).eq('id', id).select().single();
@@ -677,13 +695,13 @@ async function dbUpdateReturn(id, f) {
   return { return: nret(data) };
 }
 function nret(r) {
-  return { id:r.id, orderId:r.order_id, sellerId:r.seller_id, buyerName:r.buyer_name, buyerPhone:r.buyer_phone, productName:r.product_name, reason:r.reason, status:r.status||'pending', sellerResponse:r.seller_response||'', createdAt:r.created_at, respondedAt:r.responded_at };
+  return { id: r.id, orderId: r.order_id, sellerId: r.seller_id, buyerName: r.buyer_name, buyerPhone: r.buyer_phone, productName: r.product_name, reason: r.reason, status: r.status || 'pending', sellerResponse: r.seller_response || '', createdAt: r.created_at, respondedAt: r.responded_at };
 }
 
 /* ── REVIEWS ── */
 async function dbGetReviews(f = {}) {
   let q = db.from('reviews').select('*').order('created_at', { ascending: false });
-  if (f.sellerId)  q = q.eq('seller_id', f.sellerId);
+  if (f.sellerId) q = q.eq('seller_id', f.sellerId);
   if (f.productId) q = q.eq('product_id', f.productId);
   const { data, error } = await q;
   if (error) { console.error(error); return []; }
@@ -694,7 +712,7 @@ async function dbInsertReview(f) {
   return error ? { error: error.message } : { ok: true };
 }
 function nr(r) {
-  return { id:r.id, sellerId:r.seller_id, productId:r.product_id, productName:r.product_name, sellerName:r.seller_name, reviewerName:r.reviewer_name, rating:r.rating, text:r.text, createdAt:r.created_at };
+  return { id: r.id, sellerId: r.seller_id, productId: r.product_id, productName: r.product_name, sellerName: r.seller_name, reviewerName: r.reviewer_name, rating: r.rating, text: r.text, createdAt: r.created_at };
 }
 
 /* ── COMMISSIONS ── */
@@ -846,37 +864,37 @@ async function dbMarkAllNotificationsRead(recipientType, recipientId) {
   return error ? { error: error.message } : { ok: true };
 }
 function nn(r) {
-  return { id:r.id, recipientType:r.recipient_type, recipientId:r.recipient_id, type:r.type, title:r.title, body:r.body||'', relatedId:r.related_id, isRead:r.is_read||false, createdAt:r.created_at };
+  return { id: r.id, recipientType: r.recipient_type, recipientId: r.recipient_id, type: r.type, title: r.title, body: r.body || '', relatedId: r.related_id, isRead: r.is_read || false, createdAt: r.created_at };
 }
 function notifIcon(type) {
   switch (type) {
-    case 'order_new':        return ic('cart');
-    case 'order_status':     return ic('box');
-    case 'return_new':       return ic('return');
-    case 'return_status':    return ic('check');
-    case 'promotion_new':    return ic('megaphone');
+    case 'order_new': return ic('cart');
+    case 'order_status': return ic('box');
+    case 'return_new': return ic('return');
+    case 'return_status': return ic('check');
+    case 'promotion_new': return ic('megaphone');
     case 'promotion_status': return ic('star');
-    case 'seller_report':    return ic('alert');
-    case 'verification':     return ic('shield');
-    case 'review_new':       return ic('star');
-    default:                 return ic('bell');
+    case 'seller_report': return ic('alert');
+    case 'verification': return ic('shield');
+    case 'review_new': return ic('star');
+    default: return ic('bell');
   }
 }
 function timeAgo(dateStr) {
   const diff = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
   if (diff < 60) return 'à l\'instant';
-  if (diff < 3600) return Math.floor(diff/60) + ' min';
-  if (diff < 86400) return Math.floor(diff/3600) + ' h';
-  return Math.floor(diff/86400) + ' j';
+  if (diff < 3600) return Math.floor(diff / 60) + ' min';
+  if (diff < 86400) return Math.floor(diff / 3600) + ' h';
+  return Math.floor(diff / 86400) + ' j';
 }
 
 /* ── SHARED UI ── */
-function openModal(id)  { document.getElementById(id).classList.add('show'); }
+function openModal(id) { document.getElementById(id).classList.add('show'); }
 function closeModal(id) { document.getElementById(id).classList.remove('show'); }
 function showToast(title, msg, color) {
   const t = document.getElementById('toast');
   document.getElementById('toastTitle').textContent = title;
-  document.getElementById('toastMsg').textContent   = msg || '';
+  document.getElementById('toastMsg').textContent = msg || '';
   t.style.borderColor = color ? `var(--line2)` : 'var(--line2)';
   if (color) t.style.borderLeftColor = color;
   t.classList.add('show');
@@ -886,35 +904,35 @@ function showToast(title, msg, color) {
 function showLoader(v) { if (window.NM_SILENT && v) return; const el = document.getElementById('loader'); if (el) el.style.display = v ? 'flex' : 'none'; }   // NM_SILENT : actualisation en arrière-plan
 function starsHtml(r, sz) {
   sz = sz || '.85rem';
-  return [...Array(5)].map((_,i) => `<span style="color:${i<Math.round(r)?'var(--gold)':'var(--t4)'};font-size:${sz}">★</span>`).join('');
+  return [...Array(5)].map((_, i) => `<span style="color:${i < Math.round(r) ? 'var(--gold)' : 'var(--t4)'};font-size:${sz}">★</span>`).join('');
 }
-function catLabel(c)     { const cat = getCategory(c); return cat ? cat.label : (c==='food'?'Nourriture':c==='drink'?'Boisson':'Autre'); }  /* texte brut : échapper à l'affichage */
-function catEmoji(c)     { const cat = getCategory(c); return ic(catIconKey(cat ? cat.emoji : 'bag')); }
+function catLabel(c) { const cat = getCategory(c); return cat ? cat.label : (c === 'food' ? 'Nourriture' : c === 'drink' ? 'Boisson' : 'Autre'); }  /* texte brut : échapper à l'affichage */
+function catEmoji(c) { const cat = getCategory(c); return ic(catIconKey(cat ? cat.emoji : 'bag')); }
 function catBadge(c, extraStyle) {
   const cat = getCategory(c);
   const color = safeColor(cat ? cat.color : '#404040');
   const label = esc(catLabel(c));
-  return `<div class="badge" style="background:${hexToRgba(color,0.12)};color:${color};border:1px solid ${hexToRgba(color,0.25)};${extraStyle||''}">${label}</div>`;
+  return `<div class="badge" style="background:${hexToRgba(color, 0.12)};color:${color};border:1px solid ${hexToRgba(color, 0.25)};${extraStyle || ''}">${label}</div>`;
 }
 function hexToRgba(hex, alpha) {
-  hex = (hex||'#404040').replace('#','');
-  if (hex.length===3) hex = hex.split('').map(c=>c+c).join('');
-  const r = parseInt(hex.substring(0,2),16), g = parseInt(hex.substring(2,4),16), b = parseInt(hex.substring(4,6),16);
+  hex = (hex || '#404040').replace('#', '');
+  if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+  const r = parseInt(hex.substring(0, 2), 16), g = parseInt(hex.substring(2, 4), 16), b = parseInt(hex.substring(4, 6), 16);
   return `rgba(${r},${g},${b},${alpha})`;
 }
-function statusLabel(s)  { return s==='new'?'Nouvelle':s==='done'?'Livrée':'Annulée'; }
-function deliveryTypeLabel(t) { return t==='external' ? 'Hors campus' : 'Sur le campus'; }
-function formatDate(s)   { if (!s) return '—'; return new Date(s).toLocaleDateString('fr-FR', { day:'2-digit', month:'short', year:'numeric' }); }
-function formatDateTime(s) { if (!s) return '—'; return new Date(s).toLocaleString('fr-FR', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }); }
+function statusLabel(s) { return s === 'new' ? 'Nouvelle' : s === 'done' ? 'Livrée' : 'Annulée'; }
+function deliveryTypeLabel(t) { return t === 'external' ? 'Hors campus' : 'Sur le campus'; }
+function formatDate(s) { if (!s) return '—'; return new Date(s).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }); }
+function formatDateTime(s) { if (!s) return '—'; return new Date(s).toLocaleString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
 function formatDeliveryDateTime(o) {
   if (!o || !o.deliveryDate) return '—';
-  const d = new Date(o.deliveryDate + 'T00:00:00').toLocaleDateString('fr-FR', { day:'2-digit', month:'short', year:'numeric' });
+  const d = new Date(o.deliveryDate + 'T00:00:00').toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
   return o.deliveryTime ? `${d} à ${o.deliveryTime}` : d;
 }
-function today()         { return new Date().toISOString().split('T')[0]; }
+function today() { return new Date().toISOString().split('T')[0]; }
 
 document.addEventListener('DOMContentLoaded', () => {
-  document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', e => { if (e.target===o) o.classList.remove('show'); }));
+  document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', e => { if (e.target === o) o.classList.remove('show'); }));
   document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => {
     if (b.dataset.close === 'termsModal' && typeof pendingRegistration !== 'undefined' && pendingRegistration && typeof declineTerms === 'function') {
       declineTerms();
@@ -1031,7 +1049,7 @@ async function dbAdminReviewVerification(id, approve, note) {
   const { data, error } = await db.rpc('admin_review_verification', { p_id: id, p_approve: !!approve, p_note: note || null });
   if (error) return { error: error.message };
   // après validation, les pièces ne sont plus nécessaires : on les efface (minimisation des données)
-  if (approve && data && data.id_doc_path) { try { await db.storage.from(KYC_BUCKET).remove([data.id_doc_path, data.selfie_path]); } catch (e) {} }
+  if (approve && data && data.id_doc_path) { try { await db.storage.from(KYC_BUCKET).remove([data.id_doc_path, data.selfie_path]); } catch (e) { } }
   if (window.NMCache) NMCache.invalidate('*volatile');
   return { ok: true };
 }
