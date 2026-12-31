@@ -11,7 +11,7 @@ window.LEGAL_CONFIG = {
   telephone: '+221 77 597 71 14',
   directeurPublication: 'BUABEY Arold Yves',
   hebergeur: 'Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, États-Unis — cloudflare.com',
-  baseDonnees: 'Supabase Inc. (base de données, authentification, stockage) — supabase.com',
+  baseDonnees: 'Cloudflare, Inc. (base de données D1, comptes, stockage) — cloudflare.com',
   commission: 'taux fixé par l’administration et communiqué aux vendeurs',
   updated: '13 novembre 2026'
 };

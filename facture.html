@@ -29,7 +29,7 @@ button.g{background:transparent;color:var(--t1);border:1px solid var(--line)}
   <div class="brand"><span>N Market</span><small>Facture de commission</small></div>
   <div class="card" id="box"><div class="err">Chargement…</div></div>
 </div>
-<script src="/js/config.js"></script>
+<script src="/js/config.js?v=cf"></script>
 <script>
 (function(){
   const box=document.getElementById('box');
@@ -39,8 +39,8 @@ button.g{background:transparent;color:var(--t1);border:1px solid var(--line)}
   const t=(new URLSearchParams(location.search).get('t')||'').toLowerCase();
   const fail=m=>{box.innerHTML='<div class="err">'+m+'</div>'};
   if(!/^[0-9a-f]{24}$/.test(t)){fail('Lien de facture invalide.');return;}
-  fetch(SUPABASE_URL+'/rest/v1/rpc/fn_public_bill',{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_token:t})})
-    .then(r=>r.ok?r.json():Promise.reject()).then(b=>{
+  fetch('/api/rpc/fn_public_bill',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_token:t})})
+    .then(r=>r.ok?r.json():Promise.reject()).then(({data:b})=>{
       if(!b){fail('Facture introuvable. Vérifie le lien reçu sur WhatsApp.');return;}
       const ref='N° '+String(b.ref).padStart(5,'0'),rest=Math.max(0,b.amount_due-b.amount_paid),paid=rest<=0;
       const copy=(v,id)=>'<button class="g nopr" data-copy="'+esc(v)+'" id="'+id+'">Copier</button>';

@@ -7,7 +7,7 @@ let addPhoto     = null;
 let editPhoto    = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
-  currentUser = await initSession();      // session Supabase Auth (JWT) + profil
+  currentUser = await initSession();      // session serveur + profil
   if (!currentUser) {
     document.getElementById('lockedScreen').style.display = '';
     showLoader(false); return;
@@ -669,7 +669,7 @@ async function renderTicketStylePage() {
       _ts = sanitizeTicketStyle(_ts);
       const r = await dbSaveTicketStyle(_ts);
       if (r.ok) showToast('Ticket enregistré', 'Tes clients le verront à leur prochaine commande.', 'var(--green)');
-      else showToast('Enregistrement impossible', /function|does not exist|schema cache/i.test(r.error) ? 'Exécute secure_12_ticket_style.sql dans Supabase.' : r.error, 'var(--red)');
+      else showToast('Enregistrement impossible', r.error, 'var(--red)');
     });
   }
   sync();
@@ -759,7 +759,7 @@ async function renderShopDesignPage() {
       const r = await dbSaveShopStyle(_sd, _sdLogo, _sdBanner);
       showLoader(false);
       if (r.ok) { if (_sdLogo !== undefined) _sdImgs.logo = _sdLogo; if (_sdBanner !== undefined) _sdImgs.banner = _sdBanner; _sdLogo = _sdBanner = undefined; showToast('Boutique enregistrée', 'Les clients voient déjà ta nouvelle page.', 'var(--green)'); }
-      else showToast('Enregistrement impossible', /function|does not exist|schema cache|column/i.test(r.error) ? 'Exécute secure_15_shop_style.sql dans Supabase.' : r.error, 'var(--red)');
+      else showToast('Enregistrement impossible', r.error, 'var(--red)');
     });
   }
   sync();

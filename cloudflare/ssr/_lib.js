@@ -1,9 +1,4 @@
-// Fonctions communes aux pages « SEO » (produit + sitemap). Lecture seule, avec la clé publique Supabase.
-const fs = require('fs');
-const path = require('path');
-
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://qknoqmwmvqlcejbpkkgt.supabase.co';
-const SUPABASE_KEY = process.env.SUPABASE_KEY || 'sb_publishable__HOYwyn9kHOiqU8CADOvBg__eycTWo8';
+// Fonctions communes aux pages « SEO » (produit + sitemap). Lecture seule dans D1.
 const SITE_NAME = 'N Market';
 
 const esc = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -21,16 +16,9 @@ function origin(req) {
   return 'https://' + (/^[a-z0-9.-]+(:\d+)?$/i.test(host) ? host : 'market.cbuabey.workers.dev');
 }
 
-async function rest(query) {
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/${query}`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } });
-  if (!r.ok) throw new Error('supabase ' + r.status);
-  return r.json();
-}
+const rest = query => globalThis.__REST(query);
 
-function indexHtml() {
-  if (globalThis.__INDEX_HTML) return globalThis.__INDEX_HTML;   // Cloudflare : pas de disque
-  return fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf8');
-}
+const indexHtml = () => globalThis.__INDEX_HTML;
 
 const shopPath = s => '/boutique/' + s.id + (slugify(s.name) ? '-' + slugify(s.name) : '');
 const CAT_LABELS = { food: 'Nourriture', drink: 'Boissons', other: 'Autres' };

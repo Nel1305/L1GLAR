@@ -1,7 +1,8 @@
-// Point d'entrée Cloudflare : remplace les « rewrites » et les fonctions /api de Vercel.
-const product = require('../api/product');
-const shop = require('../api/shop');
-const sitemap = require('../api/sitemap');
+// Point d'entrée Cloudflare : API, pages SEO et fichiers du site.
+import { api, publicRest } from './backend.js';
+const product = require('./ssr/product');
+const shop = require('./ssr/shop');
+const sitemap = require('./ssr/sitemap');
 
 const SECURITY = {
   'X-Frame-Options': 'DENY',
@@ -9,7 +10,7 @@ const SECURITY = {
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(self), microphone=(), payment=(), usb=(), geolocation=(self)',
   'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',
-  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline' https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; worker-src 'self' blob:; connect-src 'self' https://qknoqmwmvqlcejbpkkgt.supabase.co wss://qknoqmwmvqlcejbpkkgt.supabase.co https://api.emailjs.com https://maps.googleapis.com https://*.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline' https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; worker-src 'self' blob:; connect-src 'self' https://api.emailjs.com https://maps.googleapis.com https://*.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 };
 const LEGAL = {
   '/mentions-legales': '/legal/mentions-legales.html',
@@ -23,8 +24,8 @@ function secure(response) {
   return r;
 }
 
-// Fait tourner une fonction écrite pour Vercel (req, res)
-async function runVercel(handler, request, url, query) {
+// Fait tourner une page écrite au format (req, res)
+async function runPage(handler, request, url, query) {
   const headers = new Headers();
   let body = null;
   const res = {
@@ -41,6 +42,8 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
+    if (path.startsWith('/api/')) return secure(await api(request, env));
+    globalThis.__REST = (query) => publicRest(env.DB, query);
     const asset = (p) => env.ASSETS.fetch(new Request(new URL(p, url), request));
 
     if (path === '/index.html') return secure(new Response(null, { status: 308, headers: { Location: '/' } }));
@@ -52,7 +55,7 @@ export default {
       const page = await env.ASSETS.fetch(new URL('/index.html', url));
       globalThis.__INDEX_HTML = await page.text();
       const handler = !m ? sitemap : m[1] === 'p' ? product : shop;
-      return secure(await runVercel(handler, request, url, m ? { slug: decodeURIComponent(m[2]) } : {}));
+      return secure(await runPage(handler, request, url, m ? { slug: decodeURIComponent(m[2]) } : {}));
     }
     return secure(await env.ASSETS.fetch(request));
   }

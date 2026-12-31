@@ -1,9 +1,9 @@
 /* ═══════════════════════════════════════════════════
-   N MARKET — db.js  (Supabase)
+   N MARKET — db.js  (Cloudflare D1)
 ═══════════════════════════════════════════════════ */
 
-const { createClient } = supabase;
-const db = createClient(SUPABASE_URL, SUPABASE_KEY, {
+const { createClient } = NMarket;
+const db = createClient({
   // Le Super Admin a sa PROPRE session : s'y connecter ou en sortir ne touche plus la session vendeur/client
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true,
           storageKey: /superadmin/i.test(location.pathname) ? 'nm-admin-auth' : 'nm-user-auth' }
@@ -58,7 +58,7 @@ function thumbHtml(p, alt) {
 function jsArg(v) { return esc(JSON.stringify(v === undefined ? null : v)); }
 
 /* ── SESSION ──
-   L'identité est portée par Supabase Auth (JWT signé, vérifié par la base via RLS).
+   L'identité est portée par un jeton de session vérifié par le serveur.
    Le profil vendeur ci-dessous n'est QU'UN CACHE D'AFFICHAGE : le modifier dans la
    console du navigateur ne donne aucun droit supplémentaire. */
 let _profile = null;
@@ -92,7 +92,6 @@ function authErrMsg(error) {
   if (/Database error saving new user/i.test(m)) return 'Création impossible : email déjà utilisé, ou erreur du serveur. Si cet email est nouveau, préviens l\'administrateur (erreur base de données).';
   if (/email.*(rate|limit)|over_email_send_rate_limit/i.test(m)) return 'Trop d\'emails envoyés pour le moment. Réessaie dans une heure.';
   if (/signups? (not allowed|disabled)/i.test(m)) return 'Les inscriptions sont désactivées pour le moment.';
-  if (/redirect/i.test(m) && /not allowed|invalid/i.test(m)) return 'Adresse de redirection non autorisée (réglage Supabase).';
   if (/rate limit|too many/i.test(m))       return 'Trop de tentatives. Réessaie dans quelques minutes.';
   if (/banned|suspend/i.test(m))            return 'Ton compte est actuellement suspendu. Contacte l\'administrateur.';
   if (/password/i.test(m) && /(short|least|weak)/i.test(m)) return 'Mot de passe trop faible (8 caractères minimum).';
@@ -107,15 +106,6 @@ async function dbCreateUser(first, last, email, phone, pass, filiere) {
                emailRedirectTo: location.origin + '/pages/admin.html' }
   });
   if (error) return { error: authErrMsg(error) };
-  // Supabase renvoie un faux succès (sans session) si l'email existe déjà et que la confirmation est activée
-  if (!data.session) {
-    // Pas de confirmation par email : on ouvre la session aussitôt (si l'email existait déjà, le mot de passe sera refusé)
-    const { error: e2 } = await db.auth.signInWithPassword({ email: email.trim(), password: pass });
-    if (e2) {
-      if (/not confirmed/i.test(e2.message || '')) return { error: 'Confirmation par email encore active dans Supabase : désactive « Confirm email » (Authentication → Providers → Email) ou exécute secure_08_auto_confirm.sql.' };
-      return { error: 'Cet email est déjà utilisé. Connecte-toi ou réinitialise ton mot de passe.' };
-    }
-  }
   const u = await initSession();
   if (!u) return { error: 'Compte créé mais profil introuvable. Réessaie de te connecter.' };
   return { user: u };
@@ -125,7 +115,7 @@ async function dbCreateUser(first, last, email, phone, pass, filiere) {
    puis retirée de la session client, et on le redirige vers le Super Admin. */
 function _adminStorageKey() { return 'nm-admin-auth'; }
 async function _handoffAdminSession(session) {
-  const ac = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: _adminStorageKey() } });
+  const ac = createClient({ auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: _adminStorageKey() } });
   const { error } = await ac.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token });
   return !error;
 }
@@ -727,7 +717,7 @@ async function dbUpdateCommission(id, f) {
 }
 
 /* ── ADMIN ── */
-/* Connexion Super Admin : Supabase Auth, PUIS vérification que le compte figure dans `admins`
+/* Connexion Super Admin : compte, PUIS vérification que le compte figure dans `admins`
    (le droit réel est de toute façon contrôlé par is_admin() dans chaque politique RLS). */
 async function dbAdminLoadSession() {
   const { data: { session } } = await db.auth.getSession();

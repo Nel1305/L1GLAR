@@ -6,7 +6,7 @@ let adminSession = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
   setTimeout(() => showLoader(false), 5000); // Safety
-  // Session Supabase Auth + vérification serveur (table admins). Rien n'est lu depuis le stockage du navigateur.
+  // Session vérification serveur (table admins). Rien n'est lu depuis le stockage du navigateur.
   adminSession = await dbAdminLoadSession();
   if (adminSession) { showApp(); }
   else { location.replace('../index.html'); return; }   // pas de formulaire ici : connexion par la page de connexion normale
@@ -377,6 +377,7 @@ async function renderSellers() {
         ${!u.isBlocked
           ?`<button class="btn-ghost" style="font-size:.72rem;padding:6px;color:var(--red);border-color:rgba(239,68,68,.3)" onclick="openBlock(${Number(u.id)},${jsArg(u.name)},true)">Bloquer</button>`
           :`<button class="btn-ghost" style="font-size:.72rem;padding:6px;color:var(--green);border-color:rgba(34,197,94,.3)" onclick="openBlock(${Number(u.id)},${jsArg(u.name)},false)">Débloquer</button>`}
+          <button class="btn-ghost" style="font-size:.72rem;padding:6px" onclick="resetSellerPassword(${Number(u.id)},${jsArg(u.name)})">Mot de passe</button>
         <button class="btn-ghost" style="font-size:.72rem;padding:6px" onclick="viewSellerComm(${u.id})">Commissions</button>
       </div>
     </div>`;
@@ -1206,11 +1207,20 @@ function paintBillWa() {
   const missing = list.length && !('bill_token' in list[0]);
   const sent = list.filter(c => c.wa_sent_at).length;
   $('bwCount').textContent = `${sent} / ${list.length} envoyée${sent > 1 ? 's' : ''}`;
-  if (missing) { $('bwList').innerHTML = '<div class="empty">Exécute secure_16_factures_whatsapp.sql dans Supabase pour activer les liens de facture.</div>'; return; }
+  if (missing) { $('bwList').innerHTML = '<div class="empty">Liens de facture indisponibles.</div>'; return; }
   $('bwList').innerHTML = list.length ? list.map(c => {
     const u = _bw.users.find(x => x.id === c.seller_id), ok = !!waPhone(u && u.phone), done = !!c.wa_sent_at;
     return `<div class="bw-item${done ? ' done' : ''}"><div class="bw-head"><div><strong>${esc(c.seller_name)}</strong><small>${esc(c.period_label)} · ${Math.round(c.amount_due - c.amount_paid).toLocaleString('fr-FR')} FCFA à payer · ${ok ? esc(u.phone) : 'numéro manquant'}</small></div>
       <div class="bw-act"><button type="button" class="icon-btn" data-copy="${c.id}" title="Copier le message" aria-label="Copier le message">${ic('link')}</button><button type="button" class="btn-primary${done ? ' done' : ''}" data-send="${c.id}" ${ok ? '' : 'disabled'}>${ic('wa')} ${done ? 'Renvoyer' : 'Envoyer'}</button></div></div>
       <pre class="bw-msg">${esc(bwMessage(c, u))}</pre>${done ? `<div class="bw-sent">Envoyée le ${new Date(c.wa_sent_at).toLocaleString('fr-FR')}</div>` : ''}</div>`;
   }).join('') : '<div class="empty">Aucune facture pour ce filtre.</div>';
+}
+
+
+/* Remplace l'email « mot de passe oublié » : le Super Admin donne un mot de passe provisoire. */
+async function resetSellerPassword(id, name) {
+  if (!confirm(`Créer un mot de passe provisoire pour ${name} ? Son ancien mot de passe ne marchera plus.`)) return;
+  const { data, error } = await db.rpc('admin_reset_password', { p_user_id: id });
+  if (error) { showToast('Erreur', error.message, 'var(--red)'); return; }
+  prompt(`Mot de passe provisoire de ${name}. Copie-le et envoie-le-lui ; il devra le changer après connexion.`, data.password);
 }

@@ -3,7 +3,7 @@
    Boîte WhatsApp (vendeur + super admin) : conversations avec les clients,
    contexte de commande (code de reçu, position), réponse depuis la plateforme.
    Lecture : table wa_messages (RLS : chaque vendeur ne voit que ses clients).
-   Envoi   : Edge Function « wa-send » (le jeton Meta reste côté serveur).
+   Envoi   : pas encore disponible sur Cloudflare.
 ═══════════════════════════════════════════════════ */
 
 const WA = { isAdmin: false, msgs: [], orders: [], current: null, sub: null, inited: false, notifOn: true };
@@ -153,19 +153,5 @@ function renderWaThread(phone, scroll) {
 }
 
 async function waSend() {
-  const input = document.getElementById('waInput'); const text = input.value.trim();
-  if (!text || !WA.current) return;
-  const btn = document.getElementById('waSendBtn'); btn.disabled = true;
-  try {
-    const { data: { session } } = await db.auth.getSession();
-    const r = await fetch(SUPABASE_URL + '/functions/v1/wa-send', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (session ? session.access_token : ''), apikey: SUPABASE_KEY },
-      body: JSON.stringify({ phone: WA.current, text }),
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) { showToast('Message non envoyé', j.message || j.error || 'Erreur ' + r.status, 'var(--red)'); }
-    else { input.value = ''; input.style.height = 'auto'; await waReload(); }
-  } catch (e) { showToast('Message non envoyé', 'Connexion impossible.', 'var(--red)'); }
-  btn.disabled = false; input.focus();
+  showToast('Bientôt', "L'envoi depuis la plateforme n'est pas encore disponible.", 'var(--red)');
 }

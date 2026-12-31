@@ -19,7 +19,7 @@ function sellerFiliere(sellerId) {
 
 document.addEventListener('DOMContentLoaded', async () => {
   { const sp = document.getElementById('seoPage'); if (sp) sp.remove(); const fy = document.getElementById('sfYear'); if (fy) fy.textContent = new Date().getFullYear(); }      // texte pour les robots : remplacé par l'appli (même contenu)
-  // Session Supabase Auth + retour du lien « mot de passe oublié » / confirmation d'email
+  // Session + retour du lien « mot de passe oublié » / confirmation d'email
   db.auth.onAuthStateChange((event) => {
     if (event === 'PASSWORD_RECOVERY') openModal('recoveryModal');
   });
