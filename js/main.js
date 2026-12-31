@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   { const sp = document.getElementById('seoPage'); if (sp) sp.remove(); const fy = document.getElementById('sfYear'); if (fy) fy.textContent = new Date().getFullYear(); }      // texte pour les robots : remplacé par l'appli (même contenu)
   // Session + retour du lien « mot de passe oublié » / confirmation d'email
   db.auth.onAuthStateChange((event) => {
-    if (event === 'PASSWORD_RECOVERY') openModal('recoveryModal');
+    if (event === 'PASSWORD_RECOVERY') { window.NM_RECOVERY = true; openModal('recoveryModal'); }
   });
   { const si = document.getElementById('searchInput'); if (si && window.innerWidth <= 380) si.placeholder = 'Rechercher…'; }
   document.addEventListener('nm:ready', revealProducts, { once: true });
@@ -1074,10 +1074,7 @@ async function acceptTermsAndCreateAccount() {
   }
   syncSessionUI();
   showToast('Compte créé !', `Bienvenue ${first}`);
-  // Email de bienvenue (envoyé avant de quitter la page)
-  let mail = Promise.resolve();
-  if (typeof sendWelcomeEmail !== 'undefined') mail = Promise.race([sendWelcomeEmail(r.user).catch(() => null), new Promise(x => setTimeout(x, 2500))]);
-  mail.then(() => { location.href = 'pages/admin.html'; });   // entre directement dans l'espace vendeur
+  setTimeout(() => { location.href = 'pages/admin.html'; }, 350);   // entre directement dans l'espace vendeur
 }
 
 /* L'utilisateur refuse → le compte n'est pas créé */
@@ -1113,7 +1110,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (btn) btn.addEventListener('click', () => openModal('howModal'));
   document.querySelectorAll('[data-close="howModal"]').forEach(b => b.addEventListener('click', close));
   let seen = false; try { seen = !!localStorage.getItem(KEY); } catch (e) {}
-  if (!seen && !/^\/p\//.test(location.pathname) && !/[?&]p=\d/.test(location.search)) setTimeout(() => openModal('howModal'), 600);
+  if (!seen && !/^\/p\//.test(location.pathname) && !/[?&]p=\d/.test(location.search)) setTimeout(() => window.NM_RECOVERY || openModal('howModal'), 600);   // pas par-dessus le nouveau mot de passe
 });
 
 /* ── Catégories : dans la colonne de filtres sur PC/tablette, en ligne défilante sur téléphone ── */

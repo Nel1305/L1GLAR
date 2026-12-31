@@ -51,6 +51,7 @@
       save(r.data.session);
       return { data: { session: r.data.session, user: r.data.session.user }, error: null };
     }
+    let resetToken = null;
     const auth = {
       signUp: ({ email, password, options }) => open('signup', { email, password, data: options && options.data }),
       signInWithPassword: c => open('login', c),
@@ -71,9 +72,24 @@
         save(null);
         return { error: null };
       },
-      async updateUser(v) { const r = await call('auth/update', v); return { data: r.data, error: r.error }; },
-      async resetPasswordForEmail() { const r = await call('auth/recover'); return { data: null, error: r.error }; },
-      onAuthStateChange() { return { data: { subscription: { unsubscribe() {} } } }; }
+      async updateUser(v) {
+        if (resetToken && v.password !== undefined) {          // retour du lien reçu par email
+          const r = await open('reset', { token: resetToken, password: v.password });
+          if (!r.error) resetToken = null;
+          return r;
+        }
+        const r = await call('auth/update', v); return { data: r.data, error: r.error };
+      },
+      async resetPasswordForEmail(email) { const r = await call('auth/recover', { email }); return { data: null, error: r.error }; },
+      onAuthStateChange(cb) {
+        const m = /^#reset=([0-9a-f]{64})$/.exec(location.hash || '');
+        if (m) {
+          resetToken = m[1];
+          history.replaceState(null, '', location.pathname + location.search);
+          setTimeout(() => cb('PASSWORD_RECOVERY'), 0);
+        }
+        return { data: { subscription: { unsubscribe() {} } } };
+      }
     };
 
     const storage = {

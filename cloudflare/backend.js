@@ -1,6 +1,7 @@
 // Backend N Market sur Cloudflare (D1). Comptes, droits d'accès, fonctions, fichiers.
 // Règle générale : tout est refusé sauf ce qui est autorisé ici.
 const NOW = "strftime('%Y-%m-%dT%H:%M:%fZ','now')";
+import { sendMail, notifySellers, mailReady } from './mail.js';
 const nowIso = (ms = 0) => new Date(Date.now() + ms).toISOString();
 class Fail extends Error { constructor(m, status = 400) { super(m); this.status = status; } }
 const need = (cond, msg, status) => { if (!cond) throw new Fail(msg, status); };
@@ -364,6 +365,7 @@ async function placeOrder(ctx, a, ip) {
   try { res = await db.batch(stmts); } catch (e) { if (/CHECK constraint/i.test(e.message)) throw new Fail('Stock insuffisant. Actualise la page.'); throw e; }
   const orders = res.slice(first).map(r => r.results[0]);
   await db.batch(orders.map(o => notify(db, 'seller', o.seller_id, 'order_new', 'Nouvelle commande', `${o.buyer_name} a commandé ${o.product_name}`, o.id)));
+  ctx.later(notifySellers(ctx.env, ctx.origin, orders));
   return { order_group: group, orders: orders.map(o => ({ ...fromDb(o), item_note: o.item_note || '' })), grand_total: orders.reduce((s, o) => s + o.total, 0) };
 }
 
@@ -622,7 +624,39 @@ const AUTH = {
     }
     return { user: c.account };
   },
-  async recover() { throw new Fail('Mot de passe oublié ? Contacte l\'administrateur : il te donnera un mot de passe provisoire.'); }
+  // Mot de passe oublié : réponse identique que le compte existe ou non
+  async recover(c, a, ip) {
+    need(mailReady(c.env), 'Envoi d\'email indisponible. Contacte l\'administrateur : il te donnera un mot de passe provisoire.');
+    const db = c.db, email = str(a.email).toLowerCase();
+    await limit(db, 'recover:' + ip, 5, 60);
+    await limit(db, 'recover:' + email, 3, 60);
+    const acc = await one(db, 'SELECT id,email FROM accounts WHERE email=? AND banned=0', email);
+    if (!acc) return {};
+    const token = random(32);
+    await db.batch([
+      q(db, 'DELETE FROM password_resets WHERE account_id=? OR expires_at<?', acc.id, nowIso()),
+      q(db, 'INSERT INTO password_resets (token_hash,account_id,expires_at) VALUES (?,?,?)', await sha256(token), acc.id, nowIso(30 * 60000))
+    ]);
+    const u = await one(db, 'SELECT first_name FROM users WHERE auth_id=?', acc.id);
+    // Le jeton est après « # » : il n'apparaît pas dans les journaux du serveur
+    c.later(sendMail(c.env, 'reset', { to_email: acc.email, to_name: (u && u.first_name) || '', reset_link: c.origin + '/#reset=' + token }));
+    return {};
+  },
+  async reset(c, a, ip) {
+    const db = c.db, bad = 'Lien expiré ou déjà utilisé. Refais une demande.';
+    await limit(db, 'reset:' + ip, 10, 60);
+    need(/^[0-9a-f]{64}$/.test(a.token || ''), bad);
+    const hash = await sha256(a.token);
+    const r = await one(db, 'SELECT r.account_id, a.email, (SELECT 1 FROM admins d WHERE d.auth_id=a.id) admin FROM password_resets r JOIN accounts a ON a.id=r.account_id WHERE r.token_hash=? AND r.expires_at>? AND a.banned=0', hash, nowIso());
+    need(r, bad);
+    const min = r.admin ? 12 : 8;
+    need(typeof a.password === 'string' && a.password.length >= min && a.password.length <= 200, `Mot de passe trop faible (${min} caractères minimum).`);
+    // Suppression d'abord : un même lien ne peut servir qu'une fois, même en cas d'envois simultanés
+    need(await one(db, 'DELETE FROM password_resets WHERE token_hash=? RETURNING account_id', hash), bad);
+    await setPassword(db, r.account_id, a.password);
+    await run(db, 'DELETE FROM sessions WHERE account_id=?', r.account_id);
+    return { session: await newSession(db, { id: r.account_id, email: r.email }) };
+  }
 };
 
 /* ── Pièces d'identité (privées) ── */
@@ -653,7 +687,7 @@ async function signedUrls(ctx, a) {
 
 /* ── Point d'entrée /api/* ── */
 const reply = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-export async function api(request, env) {
+export async function api(request, env, exec) {
   const url = new URL(request.url), [, , area, ...rest] = url.pathname.split('/');
   const ip = request.headers.get('cf-connecting-ip') || 'local';
   try {
@@ -666,6 +700,8 @@ export async function api(request, env) {
     const origin = request.headers.get('origin');
     need(!origin || origin === url.origin, 'Origine refusée.', 403);
     const ctx = await context(env.DB, (request.headers.get('authorization') || '').replace(/^Bearer /, ''));
+    // envoi d'emails après la réponse, pour ne pas faire attendre la personne
+    Object.assign(ctx, { env, origin: url.origin, later: p => { const safe = p.catch(e => console.error(e)); if (exec) exec.waitUntil(safe); } });
     if (area === 'upload') return reply({ data: await upload(ctx, url.searchParams.get('path') || '', request) });
     need(Number(request.headers.get('content-length') || 0) <= 4000000, 'Données trop volumineuses.', 413);
     const a = await request.json();

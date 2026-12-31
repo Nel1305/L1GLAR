@@ -320,3 +320,15 @@ CREATE TABLE IF NOT EXISTS kyc_files (path TEXT PRIMARY KEY, owner TEXT NOT NULL
 CREATE TABLE IF NOT EXISTS file_links (token TEXT PRIMARY KEY, path TEXT NOT NULL, expires_at TEXT NOT NULL);
 
 INSERT OR IGNORE INTO filieres (slug,label,sort_order) VALUES ('cim','Communication, Informatique et Multimédia (CIM) (Licence)',1),('glar','Génie Logiciel et Administration Réseaux (GLAR) (Licence)',2),('trc','Télécommunications, Réseaux et Cybersécurité (TRC) (Licence)',3),('geer','Génie Électrique et Énergies Renouvelables (GEER) (Licence)',4),('droit','Droit (Licence)',5),('fc','Finance-Comptabilité (FC) (Licence)',6),('sdg','Sciences de gestion (SDG) (Licence)',7),('lp-glar','Génie Logiciel et Administration Réseaux (GLAR) (Licence pro)',8),('lp-trc','Télécommunications, Réseaux et Cybersécurité (TRC) (Licence pro)',9),('lp-geer','Génie Électrique et Énergies Renouvelables (GEER) (Licence pro)',10),('lp-fc','Finance-Comptabilité (FC) (Licence pro)',11),('lp-sdg','Sciences de gestion (SDG) (Licence pro)',12),('lp-marketing-communication','Marketing-Communication (Licence pro)',13),('lp-banque-assurance','Banque-Assurance (Licence pro)',14),('lp-genie-logiciel-mobile','Génie logiciel et applications mobiles (Licence pro)',15),('lp-grh','Gestion des ressources humaines (Licence pro)',16),('lp-transport-logistique','Transport-Logistique (Licence pro)',17),('lp-cp-international-business','Chef de projet International Business (Licence pro)',18),('lp-management-services-reseaux','Management des services et réseaux de communication (Licence pro)',19),('m-telecom-reseaux','Télécommunications-Réseaux (Master)',20),('m-fc','Finance-Comptabilité (Master)',21),('m-ingenierie-financiere','Ingénierie financière (Master)',22),('m-compta-audit-controle','Comptabilité-Audit et Contrôle de gestion (Master)',23),('m-banque-assurance','Banque-Assurance (Master)',24),('m-grh','Gestion des ressources humaines (Master)',25),('m-management-projets-innovation','Management de projets et innovation (Master)',26),('m-cp-international-business','Chef de projet International Business (Master)',27),('m-transport-logistique','Transport-Logistique (Master)',28),('m-ssi','Sécurité des Systèmes d''Information (Master)',29),('m-genie-logiciel-reseaux','Génie logiciel et Réseaux (Master)',30),('m-informatique-multimedia','Informatique et Multimédia (Master)',31);
+
+-- Mot de passe oublié et suivi du quota d'emails
+CREATE TABLE IF NOT EXISTS password_resets (
+  token_hash TEXT PRIMARY KEY,
+  account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  expires_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS mail_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT NOT NULL,
+  at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
