@@ -1,5 +1,5 @@
 // Emails via EmailJS, envoyés UNIQUEMENT par le serveur (la clé privée reste dans les secrets Cloudflare).
-const SERVICE = 'service_ba2jyzr', PUBLIC_KEY = 'C6F_StHUlgq2eIluh';
+const SERVICE = 'service_ba2jyzr', PUBLIC_KEY = 'yepGkh01DPkOwrFMA';
 const TEMPLATES = { reset: 'template_pjffqw3', notification: 'template_dwcyv7g' };
 // Plafonds sur 30 jours (offre gratuite : 200). Les notifications s'arrêtent avant, pour garder de la place aux mots de passe.
 const CAPS = { reset: 200, notification: 150 };
