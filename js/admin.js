@@ -6,6 +6,7 @@ let currentUser  = null;
 let addPhoto     = null;
 let editPhoto    = null;
 
+document.addEventListener('DOMContentLoaded', () => NMPassword.attach('pfPass', 'pfPass2'));
 document.addEventListener('DOMContentLoaded', async () => {
   currentUser = await initSession();      // session serveur + profil
   if (!currentUser) {
@@ -512,7 +513,9 @@ async function saveProfile() {
   const shopOpen = document.getElementById('pfToggle').classList.contains('on');
   const filiere  = document.getElementById('pfFiliere').value;
   if (!first||!email) { showToast('Champs manquants','Prénom et email requis.','var(--red)'); return; }
-  if (pass&&pass.length<8) { showToast('Mot de passe trop court','Min. 8 caractères.','var(--red)'); return; }
+  const pass2 = document.getElementById('pfPass2').value;
+  const weak = pass || pass2 ? NMPassword.error(pass, pass2) : '';
+  if (weak) { showToast('Mot de passe', weak, 'var(--red)'); return; }
   const name   = shopName||(first+(last?' '+last[0]+'.':''));
   const fields = { firstName:first, lastName:last, name, email, phone, bio, shopOpen, filiere };
   if (pass) fields.password = pass;
@@ -527,7 +530,7 @@ async function saveProfile() {
   document.getElementById('userAvatar').textContent = currentUser.firstName[0].toUpperCase();
   document.getElementById('userName').textContent   = currentUser.name;
   showToast('Profil sauvegardé','','var(--green)');
-  document.getElementById('pfPass').value='';
+  NMPassword.clear('pfPass', 'pfPass2');
 }
 
 /* ── PHOTO ── */

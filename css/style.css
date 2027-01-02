@@ -592,6 +592,20 @@ body {
 }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .hint { font-size: .71rem; color: var(--t3); margin-top: 5px; line-height: 1.5; }
+
+/* ── Sécurité du mot de passe ── */
+.pw-meter { margin-top: 8px; }
+.pw-bar { height: 6px; border-radius: 99px; background: var(--b1); overflow: hidden; }
+.pw-bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--red); transition: width .2s, background .2s; }
+.pw-meter[data-level="mid"] .pw-bar i { background: var(--gold); }
+.pw-meter[data-level="good"] .pw-bar i { background: var(--green); }
+.pw-level { font-size: .72rem; font-weight: 600; color: var(--t2); margin-top: 5px; }
+.pw-meter ul { list-style: none; margin: 4px 0 0; padding: 0; font-size: .71rem; line-height: 1.6; color: var(--t3); }
+.pw-meter li::before { content: '○ '; }
+.pw-meter li.ok { color: var(--green); }
+.pw-meter li.ok::before { content: '✓ '; }
+.pw-match { font-size: .72rem; margin-top: 5px; color: var(--red); }
+.pw-match.ok { color: var(--green); }
 .divider { height: 1px; background: var(--b1); margin: 18px 0; }
 
 /* ── Delivery type ── */

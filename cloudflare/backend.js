@@ -371,10 +371,15 @@ async function placeOrder(ctx, a, ip) {
 
 const needAdmin = c => need(c.admin, 'Accès refusé.', 403);
 const needMe = c => need(c.me, 'Connecte-toi d\'abord.', 401);
+// Mêmes règles que js/password.js : le serveur refuse même si le navigateur est contourné
+function strongPassword(p, min = 8) {
+  need(typeof p === 'string' && p.length >= min && p.length <= 200 && /\p{Lu}/u.test(p) && /\p{Ll}/u.test(p) && /\d/.test(p) && /[^\p{L}\d\s]/u.test(p),
+    `Mot de passe trop faible : ${min} caractères minimum, avec majuscule, minuscule, chiffre et symbole.`);
+}
 async function createAccount(db, email, password, minLength = 8) {
   email = str(email).toLowerCase();
   need(/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(email) && email.length <= 120, 'Adresse email invalide.');
-  need(typeof password === 'string' && password.length >= minLength && password.length <= 200, `Mot de passe trop faible (${minLength} caractères minimum).`);
+  strongPassword(password, minLength);
   need(!(await one(db, 'SELECT 1 x FROM accounts WHERE email=?', email)), 'Cet email est déjà utilisé.');
   const id = crypto.randomUUID(), salt = random(16);
   await run(db, 'INSERT INTO accounts (id,email,password_hash,password_salt) VALUES (?,?,?,?)', id, email, await hashPassword(password, salt), salt);
@@ -540,7 +545,7 @@ const RPC = {
     let acc = await one(db, 'SELECT * FROM accounts WHERE email=?', email);
     if (acc) {
       need(acc.id !== c.account.id, 'C\'est déjà ton compte.');
-      need(String(a.p_password || '').length >= 12, 'Mot de passe administrateur : 12 caractères minimum.');
+      strongPassword(a.p_password, 12);
       await setPassword(db, acc.id, a.p_password);
       await run(db, 'DELETE FROM sessions WHERE account_id=?', acc.id);
     } else acc = await createAccount(db, email, a.p_password, 12);
@@ -612,7 +617,7 @@ const AUTH = {
     need(c.account, 'Session expirée.', 401);
     const db = c.db;
     if (a.password !== undefined) {
-      need(typeof a.password === 'string' && a.password.length >= (c.admin ? 12 : 8) && a.password.length <= 200, `Mot de passe trop faible (${c.admin ? 12 : 8} caractères minimum).`);
+      strongPassword(a.password, c.admin ? 12 : 8);
       await setPassword(db, c.account.id, a.password);
       await run(db, 'DELETE FROM sessions WHERE account_id=? AND token_hash<>?', c.account.id, await sha256(c.token));
     }
@@ -650,7 +655,7 @@ const AUTH = {
     const r = await one(db, 'SELECT r.account_id, a.email, (SELECT 1 FROM admins d WHERE d.auth_id=a.id) admin FROM password_resets r JOIN accounts a ON a.id=r.account_id WHERE r.token_hash=? AND r.expires_at>? AND a.banned=0', hash, nowIso());
     need(r, bad);
     const min = r.admin ? 12 : 8;
-    need(typeof a.password === 'string' && a.password.length >= min && a.password.length <= 200, `Mot de passe trop faible (${min} caractères minimum).`);
+    strongPassword(a.password, min);
     // Suppression d'abord : un même lien ne peut servir qu'une fois, même en cas d'envois simultanés
     need(await one(db, 'DELETE FROM password_resets WHERE token_hash=? RETURNING account_id', hash), bad);
     await setPassword(db, r.account_id, a.password);

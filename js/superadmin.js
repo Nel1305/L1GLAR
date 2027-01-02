@@ -1034,11 +1034,11 @@ async function accSaveEmail() {
 async function accSavePass() {
   const cur = document.getElementById('accPassCur').value, n1 = document.getElementById('accPassNew').value, n2 = document.getElementById('accPassNew2').value;
   if (!cur) return showToast('Mot de passe actuel requis', '', 'var(--red)');
-  if (n1.length < 12) return showToast('Trop court', 'Min. 12 caractères.', 'var(--red)');
-  if (n1 !== n2) return showToast('Confirmation différente', '', 'var(--red)');
+  const weak = NMPassword.error(n1, n2, 12);
+  if (weak) return showToast('Mot de passe', weak, 'var(--red)');
   const r = await dbAdminChangePassword(cur, n1);
   if (r.error) return showToast('Erreur', r.error, 'var(--red)');
-  ['accPassCur','accPassNew','accPassNew2'].forEach(i => document.getElementById(i).value = '');
+  NMPassword.clear('accPassCur', 'accPassNew', 'accPassNew2');
   showToast('Mot de passe changé', '', 'var(--green)');
 }
 async function accSaveAdmin(replace) {
@@ -1046,7 +1046,8 @@ async function accSaveAdmin(replace) {
   const email = document.getElementById('accNewAdminEmail').value.trim();
   const pass = document.getElementById('accNewAdminPass').value;
   if (!name || !email) return showToast('Nom et email requis', '', 'var(--red)');
-  if (pass.length < 12) return showToast('Trop court', 'Min. 12 caractères.', 'var(--red)');
+  const weak = NMPassword.error(pass, undefined, 12);
+  if (weak) return showToast('Mot de passe', weak, 'var(--red)');
   if (replace && !confirm('Transférer le rôle de super admin à ' + email + ' ? Tu perdras immédiatement tes droits et seras déconnecté.')) return;
   const r = await dbAdminSaveAdmin(email, name, pass, replace);
   if (r.error) return showToast('Erreur', r.error, 'var(--red)');
@@ -1202,3 +1203,5 @@ async function resetSellerPassword(id, name) {
   if (error) { showToast('Erreur', error.message, 'var(--red)'); return; }
   prompt(`Mot de passe provisoire de ${name}. Copie-le et envoie-le-lui ; il devra le changer après connexion.`, data.password);
 }
+
+document.addEventListener('DOMContentLoaded', () => { NMPassword.attach('accPassNew', 'accPassNew2', 12); NMPassword.attach('accNewAdminPass', null, 12); });

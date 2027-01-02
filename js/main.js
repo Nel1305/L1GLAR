@@ -983,10 +983,12 @@ function initAuth() {
   document.getElementById('goLogin').addEventListener('click', () => { document.getElementById('viewRegister').style.display='none'; document.getElementById('viewLogin').style.display=''; });
   document.getElementById('userPill').addEventListener('click', () => { if (getSession()) location.href = 'pages/admin.html'; else openModal('authModal'); });
   document.getElementById('loginBtn').addEventListener('click', handleLogin);
-  [['lEmail',handleLogin],['lPass',handleLogin],['fEmail',handleForgot],['rFirst',handleRegister],['rLast',handleRegister],['rEmail',handleRegister],['rPhone',handleRegister],['rPass',handleRegister]].forEach(([id,fn]) => {
+  [['lEmail',handleLogin],['lPass',handleLogin],['fEmail',handleForgot],['rFirst',handleRegister],['rLast',handleRegister],['rEmail',handleRegister],['rPhone',handleRegister],['rPass',handleRegister],['rPass2',handleRegister],['newPass2',handleSaveNewPassword]].forEach(([id,fn]) => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); fn(); } });
   });
+  NMPassword.attach('rPass', 'rPass2');
+  NMPassword.attach('newPass', 'newPass2');
   document.getElementById('forgotBtn').addEventListener('click', handleForgot);
   document.getElementById('goForgot').addEventListener('click', () => { document.getElementById('loginFormEmail').style.display='none'; document.getElementById('loginFormForgot').style.display=''; });
   document.getElementById('goPasswordLogin').addEventListener('click', () => { document.getElementById('loginFormForgot').style.display='none'; document.getElementById('loginFormEmail').style.display=''; });
@@ -1024,12 +1026,13 @@ async function handleForgot() {
 
 async function handleSaveNewPassword() {
   const pass = document.getElementById('newPass').value;
-  if (pass.length < 8) { showToast('Mot de passe trop court','Minimum 8 caractères.','var(--red)'); return; }
+  const weak = NMPassword.error(pass, document.getElementById('newPass2').value);
+  if (weak) { showToast('Mot de passe', weak, 'var(--red)'); return; }
   showLoader(true);
   const r = await dbSetNewPassword(pass);
   showLoader(false);
   if (r.error) { showToast('Erreur', r.error, 'var(--red)'); return; }
-  document.getElementById('newPass').value = '';
+  NMPassword.clear('newPass', 'newPass2');
   closeModal('recoveryModal');
   await initSession(); syncSessionUI();
   showToast('Mot de passe mis à jour','Tu es connecté.','var(--green)');
@@ -1045,7 +1048,8 @@ function handleRegister() {
   const filiere = document.getElementById('rFiliere').value;
   const pass  = document.getElementById('rPass').value;
   if (!first||!email||!pass) { showToast('Champs manquants','Prénom, email et mot de passe requis.','var(--red)'); return; }
-  if (pass.length<8) { showToast('Mot de passe trop court','Minimum 8 caractères.','var(--red)'); return; }
+  const weak = NMPassword.error(pass, document.getElementById('rPass2').value);
+  if (weak) { showToast('Mot de passe', weak, 'var(--red)'); return; }
 
   pendingRegistration = { first, last, email, phone, filiere, pass };
 
